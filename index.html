@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>Menú de Tomás</title>
+  <meta name="description" content="Asistente de menú escolar para Tomás"/>
+  <meta name="theme-color" content="#0d9488"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+  <meta name="apple-mobile-web-app-title" content="Menú Tomás"/>
+  <link rel="manifest" href="manifest.json"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:system-ui,-apple-system,sans-serif;background:linear-gradient(135deg,#e0f2fe 0%,#f0fdf4 100%);min-height:100vh;padding:20px 16px;}
+    .wrap{max-width:480px;margin:0 auto;}
+    .header{text-align:center;margin-bottom:20px;}
+    .header h1{font-size:20px;font-weight:700;color:#0f766e;}
+    .header p{color:#6b7280;font-size:13px;margin-top:2px;}
+    .tabs{display:flex;gap:8px;margin-bottom:16px;}
+    .tab{flex:1;padding:10px;border-radius:12px;border:none;cursor:pointer;font-weight:700;font-size:14px;transition:all .15s;}
+    .tab.active{background:#0d9488;color:white;box-shadow:0 2px 8px rgba(13,148,136,.3);}
+    .tab.inactive{background:white;color:#6b7280;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+    .card{background:white;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.07);}
+    .month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+    .month-nav button{background:#f1f5f9;border:none;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:18px;}
+    .month-nav span{font-weight:700;color:#0f766e;font-size:16px;}
+    .cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px;}
+    .cal-header div{text-align:center;font-size:11px;font-weight:700;color:#94a3b8;padding:4px 0;}
+    .cal-header div.we{color:#cbd5e1;}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+    .cal-day{aspect-ratio:1;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:500;background:#f8fafc;color:#374151;transition:all .15s;}
+    .cal-day.selected{background:#0d9488;color:white;font-weight:700;box-shadow:0 2px 8px rgba(13,148,136,.4);}
+    .cal-day.today{background:#ccfbf1;color:#0d9488;font-weight:700;}
+    .cal-day.weekend{background:transparent;color:#cbd5e1;cursor:default;}
+    .cal-day.disabled{opacity:.35;cursor:default;}
+    .cal-day.empty{background:transparent;cursor:default;}
+    label{font-weight:600;color:#374151;display:block;margin-bottom:8px;font-size:14px;}
+    textarea{width:100%;border-radius:10px;border:1px solid #e5e7eb;padding:8px 12px;font-size:13px;resize:vertical;font-family:inherit;color:#374151;outline:none;}
+    .btn{width:100%;padding:14px;border-radius:14px;border:none;color:white;font-weight:700;font-size:16px;cursor:pointer;transition:all .2s;}
+    .btn-green{background:linear-gradient(135deg,#0d9488,#059669);box-shadow:0 4px 12px rgba(13,148,136,.3);}
+    .btn-blue{background:linear-gradient(135deg,#0284c7,#0369a1);}
+    .btn-disabled{background:#e2e8f0;color:#9ca3af;cursor:not-allowed;}
+    .alert-warn{background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;font-size:12px;color:#92400e;margin-bottom:12px;}
+    .alert-err{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:10px 14px;color:#dc2626;font-size:13px;margin-bottom:12px;}
+    .alert-ok{background:#f0fdf4;border:1px solid #a7f3d0;border-radius:12px;padding:12px 16px;margin-bottom:16px;}
+    .selected-day{margin-top:12px;background:#f0fdf4;border-radius:10px;padding:8px 14px;font-size:13px;color:#059669;font-weight:600;}
+    .result-reasoning{background:#f8fafc;border-radius:12px;padding:12px 16px;margin-bottom:12px;border:1px solid #e2e8f0;}
+    .result-reasoning summary{cursor:pointer;color:#64748b;font-weight:600;font-size:13px;}
+    .result-reasoning pre{white-space:pre-wrap;font-size:12px;color:#475569;margin-top:10px;line-height:1.6;font-family:inherit;}
+    .result-final{background:white;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,.08);border:2px solid #a7f3d0;margin-bottom:16px;}
+    .result-final-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+    .result-final pre{white-space:pre-wrap;font-size:14px;color:#1f2937;line-height:1.7;font-family:inherit;}
+    .btn-copy{padding:6px 14px;border-radius:8px;border:none;background:#0d9488;color:white;font-weight:600;font-size:13px;cursor:pointer;}
+    .btn-copy.copied{background:#059669;}
+    .edit-box{background:white;border-radius:16px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.07);border:1px solid #e0f2fe;}
+    .edit-box h3{font-weight:700;color:#0369a1;font-size:14px;margin-bottom:10px;}
+    .edit-box textarea{background:#f0f9ff;border-color:#bae6fd;}
+    .edit-btn{margin-top:10px;width:100%;padding:10px;border-radius:10px;border:none;font-weight:700;font-size:14px;cursor:pointer;}
+    .apikey-box{background:#fffbeb;border:1px solid #fcd34d;border-radius:12px;padding:14px;margin-bottom:16px;}
+    .apikey-box label{color:#92400e;font-size:13px;}
+    .apikey-box input{width:100%;border-radius:8px;border:1px solid #fcd34d;padding:8px 10px;font-size:13px;font-family:monospace;outline:none;margin-top:6px;background:white;}
+    .footer{text-align:center;color:#9ca3af;font-size:12px;margin-top:20px;}
+    details summary{list-style:none;} details summary::-webkit-details-marker{display:none;}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div style="font-size:36px;margin-bottom:4px">🍽️</div>
+    <h1>Menú de Tomás</h1>
+    <p>Asistente de menú escolar para diabetes</p>
+  </div>
+
+  <!-- API KEY -->
+  <div class="apikey-box">
+    <label for="apikey">🔑 Tu API Key de Anthropic (se guarda en el dispositivo)</label>
+    <input type="password" id="apikey" placeholder="sk-ant-api03-..." autocomplete="off"/>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" id="tab-generar" onclick="setTab('generar')">✨ Generar mensaje</button>
+    <button class="tab inactive" id="tab-menu" onclick="setTab('menu')">📋 Gestionar menú</button>
+  </div>
+
+  <!-- TAB GENERAR -->
+  <div id="panel-generar">
+    <div class="card">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span id="month-label-g"></span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div id="no-menu-warn" class="alert-warn" style="display:none">⚠️ No hay menú para este mes. Ve a <strong>Gestionar menú</strong>.</div>
+      <div class="cal-header">
+        <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div>
+        <div class="we">S</div><div class="we">D</div>
+      </div>
+      <div class="cal-grid" id="cal-g"></div>
+      <div id="selected-label" class="selected-day" style="display:none"></div>
+    </div>
+
+    <div class="card">
+      <label>✏️ Nota o cambio de menú <span style="font-weight:400;color:#9ca3af">(opcional)</span></label>
+      <textarea id="extra-note" rows="2" placeholder="Ej: Hoy no hay lentejas, traen arroz con tomate..."></textarea>
+    </div>
+
+    <div id="gen-error" class="alert-err" style="display:none"></div>
+    <button class="btn btn-green" id="btn-gen" onclick="handleGenerate()">✨ Generar mensaje</button>
+
+    <div id="result-area" style="margin-top:20px;display:none">
+      <details class="result-reasoning" id="reasoning-box">
+        <summary>🧮 Ver cálculo de raciones</summary>
+        <pre id="reasoning-text"></pre>
+      </details>
+      <div class="result-final" id="final-box" style="display:none">
+        <div class="result-final-header">
+          <span style="font-weight:700;color:#0f766e;font-size:15px">📨 Mensaje final</span>
+          <button class="btn-copy" id="btn-copy" onclick="handleCopy()">Copiar</button>
+        </div>
+        <pre id="final-text"></pre>
+      </div>
+      <div class="edit-box" id="edit-box" style="display:none">
+        <h3>🔧 ¿Quieres cambiar algo?</h3>
+        <textarea id="edit-note" rows="2" placeholder="Ej: Cambia la pasta a 250g · El primer plato es libre · Quita el pan..."></textarea>
+        <button class="edit-btn" id="btn-edit" onclick="handleRefine()" style="background:linear-gradient(135deg,#0284c7,#0369a1);color:white">✏️ Aplicar cambio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB MENÚ -->
+  <div id="panel-menu" style="display:none">
+    <div class="card">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <span id="month-label-m"></span>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div id="menu-saved-box" class="alert-ok" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700;color:#059669;font-size:14px">✅ Menú guardado</div>
+            <div id="menu-saved-label" style="color:#6b7280;font-size:12px;margin-top:2px"></div>
+          </div>
+          <button onclick="handleDeleteMenu()" style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:6px 10px;cursor:pointer;color:#dc2626;font-size:12px;font-weight:600">Eliminar</button>
+        </div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;color:#64748b;font-size:13px">Ver menú extraído</summary>
+          <pre id="menu-preview" style="white-space:pre-wrap;font-size:12px;color:#475569;margin-top:8px;line-height:1.5;max-height:200px;overflow-y:auto"></pre>
+        </details>
+      </div>
+      <div id="menu-missing-box" class="alert-warn" style="display:none"></div>
+
+      <div style="border-top:1px solid #f1f5f9;padding-top:16px;margin-top:4px">
+        <label id="upload-label">⬆️ Subir menú del mes</label>
+        <div id="drop-zone" onclick="document.getElementById('file-input').click()" style="border:2px dashed #a7f3d0;border-radius:12px;padding:16px;text-align:center;cursor:pointer;background:#fafafa;margin-bottom:12px">
+          <div style="font-size:24px">📄</div>
+          <div id="drop-label" style="color:#6b7280;font-size:13px">PDF o imagen del menú mensual</div>
+        </div>
+        <input type="file" id="file-input" accept=".pdf,image/*" style="display:none" onchange="handleFileSelect(event)"/>
+        <button class="btn btn-disabled" id="btn-save" onclick="handleSaveMenu()" disabled>💾 Guardar menú</button>
+        <div id="menu-status" style="margin-top:10px;font-size:13px;color:#374151;text-align:center"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">💙 Hecho con cariño para Tomás</div>
+</div>
+
+<script>
+const MONTHS = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+
+const SYSTEM_PROMPT = `Eres un asistente especializado en generar mensajes diarios para el menú escolar de un niño con diabetes llamado Tomás, que tiene 8 años, es activo y tiene buen apetito.
+
+=========================== REGLAS GENERALES ===========================
+1. Identifica el menú del día, interpreta cada plato, calcula raciones y produce mensaje final.
+2. Si un plato no aporta hidratos o es irrelevante: "libre". Si es ensalada/verduras sin patata/legumbre: "no".
+3. Si el total > 7R, ajusta el pan: si da 9R quita pan; si da 8R pon 1R de pan. Nunca más de 2R de pan.
+4. FRUTA: escribe SIEMPRE exactamente: "Fruta de temporada: 100g (1R) (si es plátano, 50g (1R))". Los JUEVES escribe: "Yogur: 0,5R"
+5. Siempre elige versión integral si hay opción.
+
+=========================== CANTIDADES FIJAS DE TOMÁS ===========================
+- PASTA cocida (macarrones, espaguetis, fideos...): 200g = 4R
+- LEGUMBRES cocidas (lentejas, garbanzos, alubias...): 150g = 3R
+- ARROZ cocido: 150g = 3R
+
+=========================== EQUIVALENCIAS ===========================
+- Pasta cocida: 50g=1R → Tomás toma 200g=4R
+- Arroz cocido: 50g=1R → Tomás toma 150g=3R
+- Legumbres cocidas: 50g=1R → Tomás toma 150g=3R
+- Patata cocida: 65g=1R
+- Tortilla de patatas: 120g=1R
+- Tortilla francesa: 120g=1R
+- Fideos en sopa: 50g=1R
+- Rabas/rebozados: 45g=0,5R
+- Yogur: 0,5R
+- Fruta sin hueso: 100g=1R
+- Plátano: 50g=1R
+- Pan integral: 50g=2R
+
+=========================== FORMATO MENSAJE ===========================
+Delimita el mensaje EXACTAMENTE así:
+
+---MENSAJE---
+Buenos días. El menú de Tomás para hoy [día] [fecha] queda así:
+- [Plato 1]: [gramos] ([R])
+- [Plato 2]: [gramos] ([R])
+- [Plato 3]: no / libre / [gramos] ([R])
+- Fruta de temporada: 100g (1R) (si es plátano, 50g (1R))
+- Pan integral: 50g (2R)
+Total: [X]R
+
+Buenos días.
+---FIN---
+
+Antes del mensaje muestra el cálculo. Responde siempre en español.`;
+
+const REFINE_PROMPT = `Editas mensajes de menú escolar para Tomás (niño con diabetes).
+Se te da el mensaje actual y un cambio. Devuelve ÚNICAMENTE el mensaje corregido con el mismo formato, sin explicaciones.
+Recuerda: fruta siempre "Fruta de temporada: 100g (1R) (si es plátano, 50g (1R))", jueves=yogur, pan integral, máx 7R ajustando pan.
+Delimita entre ---MENSAJE--- y ---FIN---.`;
+
+// State
+let viewMonth = new Date().getMonth();
+let viewYear = new Date().getFullYear();
+let selectedDay = null;
+let savedMenus = {};
+let currentTab = 'generar';
+let uploadFileData = null;
+let uploadFileType = null;
+let currentFinalMsg = '';
+
+// Load data
+function loadData() {
+  try {
+    const k = localStorage.getItem('apikey_tomas');
+    if (k) document.getElementById('apikey').value = k;
+    const m = localStorage.getItem('saved_menus_tomas');
+    if (m) savedMenus = JSON.parse(m);
+  } catch(e){}
+}
+
+function saveApiKey() {
+  const k = document.getElementById('apikey').value.trim();
+  if (k) localStorage.setItem('apikey_tomas', k);
+}
+document.getElementById('apikey').addEventListener('change', saveApiKey);
+document.getElementById('apikey').addEventListener('blur', saveApiKey);
+
+function monthKey() {
+  return `${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
+}
+function hasMenu() { return !!savedMenus[monthKey()]; }
+
+function setTab(t) {
+  currentTab = t;
+  document.getElementById('panel-generar').style.display = t==='generar'?'block':'none';
+  document.getElementById('panel-menu').style.display = t==='menu'?'block':'none';
+  document.getElementById('tab-generar').className = 'tab '+(t==='generar'?'active':'inactive');
+  document.getElementById('tab-menu').className = 'tab '+(t==='menu'?'active':'inactive');
+  renderMonth();
+}
+
+function changeMonth(dir) {
+  viewMonth += dir;
+  if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  selectedDay = null;
+  document.getElementById('selected-label').style.display='none';
+  document.getElementById('result-area').style.display='none';
+  renderMonth();
+}
+
+function renderMonth() {
+  const lbl = `${MONTHS[viewMonth]} ${viewYear}`;
+  document.getElementById('month-label-g').textContent = lbl;
+  document.getElementById('month-label-m').textContent = lbl;
+  renderCalendar();
+  renderMenuStatus();
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('cal-g');
+  grid.innerHTML = '';
+  const firstDow = new Date(viewYear, viewMonth, 1).getDay();
+  const offset = firstDow === 0 ? 6 : firstDow - 1;
+  const days = new Date(viewYear, viewMonth+1, 0).getDate();
+  const today = new Date();
+
+  for (let i=0;i<offset;i++) {
+    const el=document.createElement('button');
+    el.className='cal-day empty'; el.disabled=true; grid.appendChild(el);
+  }
+  for (let d=1;d<=days;d++) {
+    const dow = new Date(viewYear,viewMonth,d).getDay();
+    const isWE = dow===0||dow===6;
+    const isToday = today.getFullYear()===viewYear&&today.getMonth()===viewMonth&&today.getDate()===d;
+    const isSel = selectedDay===d;
+    const el=document.createElement('button');
+    el.textContent=d;
+    el.className='cal-day'+(isSel?' selected':isToday?' today':isWE?' weekend':'')+((!hasMenu()&&!isWE)?' disabled':'');
+    if (isWE||!hasMenu()) el.disabled=true;
+    el.onclick=()=>selectDay(d);
+    grid.appendChild(el);
+  }
+  const warn = document.getElementById('no-menu-warn');
+  warn.style.display = hasMenu()?'none':'block';
+}
+
+function selectDay(d) {
+  selectedDay = d;
+  renderCalendar();
+  const dow = new Date(viewYear,viewMonth,d).getDay();
+  const days=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const lbl=document.getElementById('selected-label');
+  lbl.textContent=`📅 ${days[dow]} ${d} de ${MONTHS[viewMonth]} de ${viewYear}`;
+  lbl.style.display='block';
+  document.getElementById('result-area').style.display='none';
+}
+
+function renderMenuStatus() {
+  const saved=document.getElementById('menu-saved-box');
+  const missing=document.getElementById('menu-missing-box');
+  const ul=document.getElementById('upload-label');
+  if (hasMenu()) {
+    saved.style.display='block'; missing.style.display='none';
+    document.getElementById('menu-saved-label').textContent=`${MONTHS[viewMonth]} ${viewYear}`;
+    document.getElementById('menu-preview').textContent=savedMenus[monthKey()];
+    ul.textContent='🔄 Actualizar menú';
+  } else {
+    saved.style.display='none'; missing.style.display='block';
+    missing.textContent=`⚠️ No hay menú guardado para ${MONTHS[viewMonth]} ${viewYear}`;
+    ul.textContent='⬆️ Subir menú del mes';
+  }
+}
+
+function handleFileSelect(e) {
+  const f=e.target.files[0]; if(!f) return;
+  const dz=document.getElementById('drop-zone');
+  document.getElementById('drop-label').textContent=f.name;
+  dz.style.background='#f0fdf4';
+  const reader=new FileReader();
+  reader.onload=(ev)=>{ uploadFileData=ev.target.result.split(',')[1]; uploadFileType=f.type; };
+  reader.readAsDataURL(f);
+  const btn=document.getElementById('btn-save');
+  btn.disabled=false; btn.className='btn btn-green'; btn.style.fontSize='14px';
+}
+
+async function handleSaveMenu() {
+  if (!uploadFileData) return;
+  const apiKey = document.getElementById('apikey').value.trim();
+  if (!apiKey) { document.getElementById('menu-status').textContent='⚠️ Introduce tu API Key primero.'; return; }
+  const btn=document.getElementById('btn-save');
+  btn.textContent='⏳ Procesando...'; btn.disabled=true; btn.className='btn btn-disabled';
+  document.getElementById('menu-status').textContent='';
+
+  const contentArray = uploadFileType==='application/pdf'
+    ? [{type:'document',source:{type:'base64',media_type:'application/pdf',data:uploadFileData}},{type:'text',text:`Extrae el menú escolar completo para ${MONTHS[viewMonth]} ${viewYear}. Devuelve el menú estructurado por semanas y días (lunes a viernes) con los platos de cada día. Solo el menú, sin comentarios.`}]
+    : [{type:'image',source:{type:'base64',media_type:uploadFileType,data:uploadFileData}},{type:'text',text:`Extrae el menú escolar completo para ${MONTHS[viewMonth]} ${viewYear}. Devuelve el menú estructurado por semanas y días (lunes a viernes) con los platos de cada día. Solo el menú, sin comentarios.`}];
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:contentArray}]})
+    });
+    const data=await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const menuText=data.content?.map(b=>b.text||'').join('\n')||'';
+    savedMenus[monthKey()]=menuText;
+    localStorage.setItem('saved_menus_tomas',JSON.stringify(savedMenus));
+    document.getElementById('menu-status').textContent=`✅ Menú de ${MONTHS[viewMonth]} ${viewYear} guardado.`;
+    uploadFileData=null; uploadFileType=null;
+    document.getElementById('file-input').value='';
+    document.getElementById('drop-label').textContent='PDF o imagen del menú mensual';
+    document.getElementById('drop-zone').style.background='#fafafa';
+    btn.textContent='💾 Guardar menú'; btn.className='btn btn-disabled'; btn.disabled=true;
+    renderMenuStatus(); renderCalendar();
+  } catch(err) {
+    document.getElementById('menu-status').textContent='❌ Error: '+err.message;
+    btn.textContent='💾 Guardar menú'; btn.disabled=false; btn.className='btn btn-green';
+  }
+}
+
+function handleDeleteMenu() {
+  delete savedMenus[monthKey()];
+  localStorage.setItem('saved_menus_tomas',JSON.stringify(savedMenus));
+  renderMenuStatus(); renderCalendar();
+}
+
+async function handleGenerate() {
+  if (!selectedDay) { showGenError('Selecciona un día del calendario.'); return; }
+  if (!hasMenu()) { showGenError('No hay menú para este mes. Ve a Gestionar menú.'); return; }
+  const apiKey=document.getElementById('apikey').value.trim();
+  if (!apiKey) { showGenError('Introduce tu API Key de Anthropic.'); return; }
+  clearGenError();
+  const btn=document.getElementById('btn-gen');
+  btn.textContent='⏳ Generando mensaje...'; btn.disabled=true; btn.className='btn btn-disabled';
+  document.getElementById('result-area').style.display='none';
+
+  const dow=new Date(viewYear,viewMonth,selectedDay).getDay();
+  const days=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const dateStr=`${days[dow]} ${selectedDay} de ${MONTHS[viewMonth]} de ${viewYear}`;
+  const note=document.getElementById('extra-note').value.trim();
+  const menuText=savedMenus[monthKey()];
+  const userMsg=`El menú del mes es:\n\n${menuText}\n\nGenera el mensaje del menú de Tomás para el día ${dateStr}.${note?' Nota: '+note:''}`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYSTEM_PROMPT,messages:[{role:'user',content:userMsg}]})
+    });
+    const data=await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const raw=data.content?.map(b=>b.text||'').join('\n')||'';
+    const msgMatch=raw.match(/---MENSAJE---([\s\S]*?)---FIN---/);
+    const finalMsg=msgMatch?msgMatch[1].trim():'';
+    const idx=raw.indexOf('---MENSAJE---');
+    const reasoning=idx>0?raw.slice(0,idx).trim():'';
+
+    document.getElementById('reasoning-text').textContent=reasoning;
+    document.getElementById('reasoning-box').style.display=reasoning?'block':'none';
+    document.getElementById('final-text').textContent=finalMsg;
+    currentFinalMsg=finalMsg;
+    document.getElementById('final-box').style.display=finalMsg?'block':'none';
+    document.getElementById('edit-box').style.display=finalMsg?'block':'none';
+    document.getElementById('result-area').style.display='block';
+  } catch(err) { showGenError('Error: '+err.message); }
+  btn.textContent='✨ Generar mensaje'; btn.disabled=false; btn.className='btn btn-green';
+}
+
+async function handleRefine() {
+  const note=document.getElementById('edit-note').value.trim();
+  if (!note||!currentFinalMsg) return;
+  const apiKey=document.getElementById('apikey').value.trim();
+  if (!apiKey) return;
+  const btn=document.getElementById('btn-edit');
+  btn.textContent='⏳ Aplicando...'; btn.disabled=true; btn.style.background='#e2e8f0'; btn.style.color='#9ca3af';
+  const userMsg=`Mensaje actual:\n${currentFinalMsg}\n\nCambio: ${note}`;
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:500,system:REFINE_PROMPT,messages:[{role:'user',content:userMsg}]})
+    });
+    const data=await res.json();
+    const raw=data.content?.map(b=>b.text||'').join('\n')||'';
+    const m=raw.match(/---MENSAJE---([\s\S]*?)---FIN---/);
+    if (m) { currentFinalMsg=m[1].trim(); document.getElementById('final-text').textContent=currentFinalMsg; document.getElementById('edit-note').value=''; }
+  } catch(e){}
+  btn.textContent='✏️ Aplicar cambio'; btn.disabled=false; btn.style.background='linear-gradient(135deg,#0284c7,#0369a1)'; btn.style.color='white';
+}
+
+function handleCopy() {
+  if (!currentFinalMsg) return;
+  navigator.clipboard.writeText(currentFinalMsg).then(()=>{
+    const btn=document.getElementById('btn-copy');
+    btn.textContent='✓ Copiado'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copiar'; btn.classList.remove('copied'); },2000);
+  });
+}
+
+function showGenError(msg) { const el=document.getElementById('gen-error'); el.textContent='⚠️ '+msg; el.style.display='block'; }
+function clearGenError() { document.getElementById('gen-error').style.display='none'; }
+
+// Init
+loadData();
+renderMonth();
+</script>
+</body>
+</html>
